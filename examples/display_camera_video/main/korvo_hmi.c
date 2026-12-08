@@ -609,19 +609,23 @@ void korvo_hmi_credential_suspect(bool suspect)
 static int s_ia10_visual_state = 0;
 void korvo_hmi_visual_result(int result)
 {
-    if (result < 0 || result > 8) result = 3;
+    if (result < 0 || result > 15) result = 3;
     if (s_ia10_visual_state == result) return;
     s_ia10_visual_state = result;
+    char msg[96];
+    if (result >= 10) {
+        snprintf(msg, sizeof(msg), "NO SE MUEVA, VERIFICANDO ROSTRO (%d)", result-10);
+        set_message(msg); return;
+    }
+    if (result >= 4 && result <= 8) {
+        snprintf(msg, sizeof(msg), "NO SE MUEVA, REALIZANDO\nANALISIS DE ROSTRO (%d/5)", result-3);
+        set_message(msg); return;
+    }
     switch (result) {
-    case 1: set_message("ROSTRO HUMANO DETECTADO\nCAPTURAS 5/5 - REVISAR SD"); break;
-    case 2: set_message("CREDENCIAL DETECTADA\nCAPTURAS 5/5 - REVISAR SD"); break;
-    case 4: set_message("ROSTRO DETECTADO - NO SE MUEVA\nFLASH 1/5"); break;
-    case 5: set_message("ROSTRO DETECTADO - NO SE MUEVA\nFLASH 2/5"); break;
-    case 6: set_message("ROSTRO DETECTADO - NO SE MUEVA\nFLASH 3/5"); break;
-    case 7: set_message("ROSTRO DETECTADO - NO SE MUEVA\nFLASH 4/5"); break;
-    case 8: set_message("ROSTRO DETECTADO - NO SE MUEVA\nFLASH 5/5"); break;
-    case 3: set_message("ANALIZANDO ROSTRO\nIA: COMPARANDO IMAGEN"); break;
-    default: set_message("POSICIONE SU ROSTRO\nIA: SIN ROSTRO VALIDO"); break;
+    case 1: set_message("ANALISIS FINALIZADO\nPUEDE RETIRARSE"); break;
+    case 2: set_message("CREDENCIAL DETECTADA\nRETIRESE DE LA CAMARA"); break;
+    case 3: set_message("RETIRESE Y VUELVA A INTENTARLO"); break;
+    default: set_message("POSICIONE SU ROSTRO"); break;
     }
 }
 

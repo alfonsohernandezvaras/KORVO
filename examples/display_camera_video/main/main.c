@@ -97,7 +97,7 @@ static volatile bool esp_dl_enabled = true;
 static volatile int ia10_result = 0; /* IA10_VISUAL01 */
 static volatile int ia08_shape_vote = 0; /* IA11: -1 credencial, +1 persona, 0 no concluyente */
 static volatile bool face_ai_pending = false;
-static volatile int ia11_result = 3;
+static volatile int ia11_result = 0;
 static void ia11_reset(void);
 bool korvo_esp_dl_enabled(void) { return esp_dl_enabled; }
 void korvo_esp_dl_set_enabled(bool enabled) {
@@ -820,9 +820,7 @@ static void face_detection_task(void *arg)
              * Keep the LCD awake for FACE_LOST_SLEEP_MS so the user can
              * reposition without the screen flashing off.
              */
-            ia10_result = 0;
-            ia11_reset();
-            korvo_hmi_visual_result(0);
+            korvo_hmi_visual_result((int)ia11_result);
             korvo_hmi_no_face();
 
             if (korvo_awake &&

@@ -16,7 +16,7 @@ static int ia10_last_log_state = -1;
 static void ia10_visual_sample(const uint8_t *buf, uint32_t w, uint32_t h, size_t len)
 {
     if (!buf || w < 64 || h < 64 || len < (size_t)w * h * 2U) return;
-    if ((++ia10_frame_count % 5U) != 0U) return;
+    if ((++ia10_frame_count % 2U) != 0U) return;
     int64_t us = esp_timer_get_time();
     if (us - ia10_last_us < 180000LL) return;
     ia10_last_us = us;
