@@ -3035,6 +3035,8 @@ static esp_err_t reboot_p(httpd_req_t *r)
 
 
 
+#include "face_sync.inc"
+
 esp_err_t korvo_web_start(void)
 
 {
@@ -3097,6 +3099,9 @@ esp_err_t korvo_web_start(void)
 
     korvo_video01_register(s_server);
     const httpd_uri_t u[] = {
+        { .uri="/api/faces/list", .method=HTTP_GET, .handler=fs_list },
+        { .uri="/api/faces/put", .method=HTTP_POST, .handler=fs_put },
+        { .uri="/api/faces/delete", .method=HTTP_POST, .handler=fs_delete },
         { .uri="/camera19", .method=HTTP_GET, .handler=camera19_g },
         { .uri="/camera19", .method=HTTP_POST, .handler=camera19_p },
 
