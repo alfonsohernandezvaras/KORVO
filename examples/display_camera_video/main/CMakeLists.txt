@@ -12,10 +12,7 @@ idf_component_register(
         "korvo_web.c"
         "korvo_planos.c"
         "korvo_update.c"
-        "korvo_sip.c"
         "korvo_bluetooth.c"
-        "korvo_audio_bridge.c"
-        "korvo_alarm.c"
         "korvo_intercom.c"
 
     INCLUDE_DIRS

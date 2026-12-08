@@ -1930,7 +1930,16 @@ static esp_err_t sip_status_api_g(httpd_req_t *r)
 
     char j[1024];
 
-    korvo_sip_status_json(j, sizeof(j));
+    /* LITE06: SIP status comes exclusively from Gateway2. */
+    korvo_gateway_status_t gw = {0};
+    korvo_gateway_get_status(&gw);
+    const bool live = gw.websocket_connected && gw.gateway_ok;
+    snprintf(j, sizeof(j),
+        "{\"source\":\"gateway2\",\"local_engine\":false,\"engine_ready\":false,"
+        "\"enabled\":false,\"network_ready\":%s,\"registered\":%s,\"state\":\"%s\"}",
+        live ? "true" : "false",
+        live ? (gw.sip_registered ? "true" : "false") : "null",
+        live ? (gw.sip_registered ? "REGISTERED" : "NOT_REGISTERED") : "UNKNOWN");
 
     httpd_resp_set_type(r, "application/json");
 
