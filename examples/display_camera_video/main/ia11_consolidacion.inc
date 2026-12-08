@@ -2,11 +2,18 @@
 static uint32_t ia11_frame_count;
 static int64_t ia11_start_us, ia11_capture_start_us;
 static bool ia11_validated;
+static bool ia13_pending; /* IA13_FIX01 */
 static void ia11_reset(void)
 {
     int64_t now = esp_timer_get_time();
     if (ia12_face_active && now - ia12_last_face_us < 2000000LL) return;
     if (ia12_captured > ia12_saved + ia12_failed) return;
+    if (ia13_busy()) return;
+    if (ia13_pending) {
+        ia13_pending=false;
+        ia13_notify();
+        if (ia13_busy()) return;
+    }
     ia12_face_active = false;
     ia12_captured = ia12_saved = ia12_failed = 0;
     ia12_person_evidence = ia12_card_evidence = 0;
@@ -47,7 +54,7 @@ static void ia11_sample(const uint8_t *buf, uint32_t w, uint32_t h, size_t len)
         ia11_reset(); return;
     }
     ia12_face_active=true; ia12_last_face_us=now;
-    if (ia12_finalized) return;
+    if (ia13_busy() || ia13_pending || ia12_finalized) return;
     if (!ia11_start_us) {
         ia11_start_us=now; ia10_prev_ok=false; ia10_evidence_us=0;
         ia10_person_hits=ia10_photo_hits=0; ia10_result=0;
@@ -76,6 +83,7 @@ static void ia11_sample(const uint8_t *buf, uint32_t w, uint32_t h, size_t len)
     }
     if (ia12_saved+ia12_failed<5) return;
     ia11_result=(ia12_saved==5 && !ia12_failed)?1:3;
+    if (ia11_result==1) { ia13_pending=true; ESP_LOGI("IA13", "FIX01 ESPERA RETIRO 2s"); }
     ia12_finalized=true;
     ESP_LOGI("IA12", "FINAL saved=%u failed=%u (SIN ACCESO)", (unsigned)ia12_saved,(unsigned)ia12_failed);
 }

@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS "korvo_video01.c"
-        "main.c"
+        "main.c" "korvo_ia13.c"
         "app_video.c"
         "face_detect.cpp"
         "korvo_config.c"
