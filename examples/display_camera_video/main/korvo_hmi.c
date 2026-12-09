@@ -1,5 +1,6 @@
 #include "esp_heap_caps.h"
 #include "korvo_hmi.h"
+#include "korvo_ia13.h"
 #include "korvo_gateway.h"
 #include "korvo_video01.h"
 
@@ -567,6 +568,26 @@ static void __attribute__((unused)) build_bluetooth_panel(lv_obj_t *screen)
     lv_obj_add_flag(s_bt_panel, LV_OBJ_FLAG_HIDDEN);
 }
 
+static lv_obj_t *s_exp04_panel, *s_exp04_bar, *s_exp04_label;
+static unsigned s_exp04_last;
+static uint32_t s_exp04_end;
+static void exp04_timer(lv_timer_t *timer){
+    (void)timer;
+    unsigned value=ia13_progress(), state=value>>8, pct=value&255u;
+    if (!s_exp04_panel) return;
+    if (value!=s_exp04_last) {
+        s_exp04_last=value;
+        if(state==2 || state==3) s_exp04_end=lv_tick_get();
+        if(state) {
+            lv_obj_remove_flag(s_exp04_panel,LV_OBJ_FLAG_HIDDEN);
+            lv_obj_move_foreground(s_exp04_panel);
+            lv_bar_set_value(s_exp04_bar,(int32_t)pct,LV_ANIM_OFF);
+            if(state==1) lv_label_set_text_fmt(s_exp04_label,"PROCESANDO IMAGENES %u%%",pct);
+            else lv_label_set_text(s_exp04_label,state==2?"ANALISIS TECNICO FINALIZADO":"ANALISIS INCOMPLETO");
+        }
+    }
+    if(!state || ((state==2 || state==3) && lv_tick_elaps(s_exp04_end)>=2000)) lv_obj_add_flag(s_exp04_panel,LV_OBJ_FLAG_HIDDEN);
+}
 static void set_message(const char *text)
 {
     if (s_message == NULL) {
@@ -805,6 +826,22 @@ void korvo_hmi_init(void)
     lv_obj_set_style_pad_all(s_message, 8, 0);
     lv_obj_set_width(s_message, 400);
     lv_obj_set_pos(s_message, 292, 411); /* V17.6 horizontal only */ /* V17.4 */
+    /* EXP04: panel independiente, visible solo durante el analisis. */
+    s_exp04_panel=lv_obj_create(screen);
+    lv_obj_set_size(s_exp04_panel,400,64);
+    lv_obj_set_pos(s_exp04_panel,292,411);
+    lv_obj_set_style_pad_all(s_exp04_panel,4,0);
+    lv_obj_set_style_bg_color(s_exp04_panel,lv_color_black(),0);
+    lv_obj_remove_flag(s_exp04_panel,LV_OBJ_FLAG_SCROLLABLE);
+    s_exp04_label=lv_label_create(s_exp04_panel);
+    lv_obj_set_style_text_color(s_exp04_label,lv_color_white(),0);
+    lv_obj_align(s_exp04_label,LV_ALIGN_TOP_MID,0,0);
+    s_exp04_bar=lv_bar_create(s_exp04_panel);
+    lv_obj_set_size(s_exp04_bar,360,12);
+    lv_obj_align(s_exp04_bar,LV_ALIGN_BOTTOM_MID,0,-4);
+    lv_bar_set_range(s_exp04_bar,0,100);
+    lv_obj_add_flag(s_exp04_panel,LV_OBJ_FLAG_HIDDEN);
+    lv_timer_create(exp04_timer,100,NULL);
 
     /* KORVO_PERF01: barra horizontal inmediatamente bajo el video 400x300
      * (viewport x=292..692, y=80..380). No toca el canvas. */
@@ -1023,6 +1060,7 @@ void korvo_hmi_track_face(const face_detection_t *face,
     lv_obj_move_foreground(s_face_box);
     lv_obj_move_foreground(s_face_center);
     lv_obj_move_foreground(s_message);
+    if(s_exp04_panel && !lv_obj_has_flag(s_exp04_panel,LV_OBJ_FLAG_HIDDEN)) lv_obj_move_foreground(s_exp04_panel);
     if (s_motion_diag != NULL) {
         lv_obj_move_foreground(s_motion_diag);
     }

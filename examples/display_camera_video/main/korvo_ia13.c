@@ -15,6 +15,16 @@
 #define N 16384
 static TaskHandle_t task;
 static atomic_bool busy;
+/* EXP04: una palabra atomica: estado en bits altos, porcentaje abajo. */
+static atomic_uint progress;
+unsigned ia13_progress(void){return atomic_load(&progress);}
+static void publish(unsigned state,unsigned pct){atomic_store(&progress,(state<<8)|pct);}
+static unsigned done_images, total_images;
+static void advance(void){
+    done_images++;
+    unsigned pct=total_images? (unsigned)((100ULL*done_images)/total_images):0;
+    publish(1,pct>99?99:pct);
+}
 bool ia13_busy(void){return atomic_load(&busy);}
 static const char *TAG="IA13";
 typedef struct { unsigned count; double sum[5]; int64_t read_us, calc_us; } stats_t;
@@ -52,6 +62,7 @@ static void scan(const char *dir, unsigned char *rgb, float *gray, stats_t *a) {
         char path[512];
         int n=snprintf(path,sizeof(path),"%s/rostro_%d.ppm",dir,i);
         if (n<0 || (size_t)n>=sizeof(path) || !inspect(path,rgb,gray,a)) { ESP_LOGW(TAG,"EXP03 PPM invalido indice=%d",i); }
+        advance();
         vTaskDelay(1);
     }
 }
@@ -62,11 +73,24 @@ static void worker(void *arg) {
         int64_t start=esp_timer_get_time();
         unsigned char *rgb=heap_caps_malloc(N*3,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
         float *gray=heap_caps_malloc(N*sizeof(float),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-        if (!rgb || !gray) { free(rgb); free(gray); atomic_store(&busy,false); ESP_LOGE(TAG,"PSRAM insuficiente"); continue; }
+        if (!rgb || !gray) { free(rgb); free(gray); publish(3,0); atomic_store(&busy,false); ESP_LOGE(TAG,"PSRAM insuficiente"); continue; }
         stats_t temp={0}, ref={0};
-        scan(ROOT "/temp",rgb,gray,&temp);
+
         DIR *d=opendir(ROOT "/identity/face/images");
-        unsigned folders=0;
+        unsigned folders=0, planned=0;
+        if (d) {
+            struct dirent *entry;
+            while ((entry=readdir(d))) {
+                if(entry->d_name[0]<'0'||entry->d_name[0]>'9') continue;
+                char path[384]; struct stat st;
+                int n=snprintf(path,sizeof(path),ROOT "/identity/face/images/%s",entry->d_name);
+                if(n>=0 && (size_t)n<sizeof(path) && !stat(path,&st) && S_ISDIR(st.st_mode)) planned++;
+                vTaskDelay(1);
+            }
+            rewinddir(d);
+        }
+        done_images=0; total_images=5+planned*5;
+        scan(ROOT "/temp",rgb,gray,&temp);
         if (d) {
             struct dirent *e;
             while ((e=readdir(d))) {
@@ -86,8 +110,9 @@ static void worker(void *arg) {
         } else { ESP_LOGW(TAG,"EXP03 conjuntos incompletos; sin delta"); }
         free(rgb); free(gray);
         ESP_LOGI(TAG,"EXP03 FINAL carpetas=%u validos=%u invalidos=%u ms=%lld internal=%u psram=%u",folders,temp.count+ref.count,5+folders*5-temp.count-ref.count,(long long)((esp_timer_get_time()-start)/1000),(unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),(unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+        publish(temp.count==5 && folders && folders==planned && ref.count==folders*5 ? 2 : 3,100);
         atomic_store(&busy,false);
     }
 }
 void ia13_init(void){if(!task && xTaskCreatePinnedToCore(worker,"ia13_diag",6144,NULL,2,&task,1)!=pdPASS){task=NULL;ESP_LOGE(TAG,"No se pudo crear tarea");}}
-void ia13_notify(void){if(task && !atomic_exchange(&busy,true)){ESP_LOGI(TAG,"FIX01 INICIO diferido");xTaskNotifyGive(task);}}
+void ia13_notify(void){if(task && !atomic_exchange(&busy,true)){publish(1,0); ESP_LOGI(TAG,"FIX01 INICIO diferido");xTaskNotifyGive(task);}}
