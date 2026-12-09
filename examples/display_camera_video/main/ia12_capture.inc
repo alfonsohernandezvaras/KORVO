@@ -32,8 +32,8 @@ static void ia12_writer(void *unused)
                 uint8_t row[IA12_SIDE * 3];
                 for (int y=0; y<IA12_SIDE && ok; y++) {
                     for (int x=0; x<IA12_SIDE; x++) {
-                        size_t i = ((size_t)y*IA12_SIDE+x)*2;
-                        uint16_t p = (uint16_t)job.pixels[i] | ((uint16_t)job.pixels[i+1]<<8);
+                        size_t i = ((size_t)(IA12_SIDE-1-y)*IA12_SIDE+(IA12_SIDE-1-x))*2;
+                        uint16_t p = ((uint16_t)job.pixels[i]<<8) | (uint16_t)job.pixels[i+1];
                         row[x*3] = (uint8_t)(((p>>11)&31)*255/31);
                         row[x*3+1] = (uint8_t)(((p>>5)&63)*255/63);
                         row[x*3+2] = (uint8_t)((p&31)*255/31);
