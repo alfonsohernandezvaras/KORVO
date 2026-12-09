@@ -65,6 +65,83 @@ static void korvo_v4l2_dump_modes(int fd)
     ESP_LOGI(TAG, "==================================================");
 }
 
+/* ISP01: read-only capability probe; never writes sensor registers. */
+static void korvo_isp01_probe(int fd)
+{
+    ESP_LOGI(TAG, "ISP01 BEGIN (READ ONLY)");
+#if defined(VIDIOC_QUERYCTRL)
+    const struct { uint32_t id; const char *name; } items[] = {
+#ifdef V4L2_CID_BRIGHTNESS
+        {V4L2_CID_BRIGHTNESS, "BRIGHTNESS"},
+#endif
+#ifdef V4L2_CID_CONTRAST
+        {V4L2_CID_CONTRAST, "CONTRAST"},
+#endif
+#ifdef V4L2_CID_SATURATION
+        {V4L2_CID_SATURATION, "SATURATION"},
+#endif
+#ifdef V4L2_CID_HUE
+        {V4L2_CID_HUE, "HUE"},
+#endif
+#ifdef V4L2_CID_AUTO_WHITE_BALANCE
+        {V4L2_CID_AUTO_WHITE_BALANCE, "AUTO_WHITE_BALANCE"},
+#endif
+#ifdef V4L2_CID_WHITE_BALANCE_TEMPERATURE
+        {V4L2_CID_WHITE_BALANCE_TEMPERATURE, "WHITE_BALANCE_TEMPERATURE"},
+#endif
+#ifdef V4L2_CID_GAMMA
+        {V4L2_CID_GAMMA, "GAMMA"},
+#endif
+#ifdef V4L2_CID_GAIN
+        {V4L2_CID_GAIN, "GAIN"},
+#endif
+#ifdef V4L2_CID_AUTOGAIN
+        {V4L2_CID_AUTOGAIN, "AUTOGAIN"},
+#endif
+#ifdef V4L2_CID_EXPOSURE
+        {V4L2_CID_EXPOSURE, "EXPOSURE"},
+#endif
+#ifdef V4L2_CID_EXPOSURE_AUTO
+        {V4L2_CID_EXPOSURE_AUTO, "EXPOSURE_AUTO"},
+#endif
+#ifdef V4L2_CID_EXPOSURE_ABSOLUTE
+        {V4L2_CID_EXPOSURE_ABSOLUTE, "EXPOSURE_ABSOLUTE"},
+#endif
+#ifdef V4L2_CID_SHARPNESS
+        {V4L2_CID_SHARPNESS, "SHARPNESS"},
+#endif
+#ifdef V4L2_CID_BACKLIGHT_COMPENSATION
+        {V4L2_CID_BACKLIGHT_COMPENSATION, "BACKLIGHT_COMPENSATION"},
+#endif
+#ifdef V4L2_CID_POWER_LINE_FREQUENCY
+        {V4L2_CID_POWER_LINE_FREQUENCY, "POWER_LINE_FREQUENCY"},
+#endif
+        {0, NULL}
+    };
+    for (unsigned i=0; items[i].name; ++i) {
+        struct v4l2_queryctrl q = {0};
+        q.id = items[i].id;
+        if (ioctl(fd, VIDIOC_QUERYCTRL, &q) != 0) {
+            ESP_LOGI(TAG, "ISP01 %s QUERY_UNAVAILABLE errno=%d", items[i].name, errno);
+            continue;
+        }
+        ESP_LOGI(TAG, "ISP01 %s min=%ld max=%ld step=%ld default=%ld flags=0x%lx", items[i].name,
+                 (long)q.minimum, (long)q.maximum, (long)q.step, (long)q.default_value, (unsigned long)q.flags);
+#if defined(VIDIOC_G_CTRL)
+        struct v4l2_control v = {0}; v.id = q.id;
+        if (ioctl(fd, VIDIOC_G_CTRL, &v) == 0)
+            ESP_LOGI(TAG, "ISP01 %s current=%ld", items[i].name, (long)v.value);
+        else
+            ESP_LOGI(TAG, "ISP01 %s GET_UNAVAILABLE errno=%d", items[i].name, errno);
+#endif
+    }
+#else
+    (void)fd;
+    ESP_LOGW(TAG, "ISP01 QUERYCTRL not defined in driver headers");
+#endif
+    ESP_LOGI(TAG, "ISP01 END");
+}
+
 static void log_v4l2_fourcc(uint32_t f, const char *prefix)
 {
     char s[5] = {
@@ -178,6 +255,8 @@ int app_video_open(char *dev, video_fmt_t init_fmt)
     app_camera_video.camera_pixelformat = default_format.fmt.pix.pixelformat;
     ESP_LOGI(TAG, "V08 negotiated capture: %" PRIu32 "x%" PRIu32, app_camera_video.camera_buf_hes, app_camera_video.camera_buf_ves);
     log_v4l2_fourcc(app_camera_video.camera_pixelformat, "capture pixel format");
+
+    korvo_isp01_probe(fd);
 
     app_camera_video.video_stop_sem = xSemaphoreCreateBinary();
 

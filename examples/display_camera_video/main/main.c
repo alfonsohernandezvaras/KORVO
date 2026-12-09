@@ -632,15 +632,15 @@ static void fr01_publish(const face_detection_t *f, uint16_t w, uint16_t h)
     int16_t xy[FR01C_N][2] = {{0}};
     bool valid=f->detected && w && h && f->x2>f->x1 && f->y2>f->y1;
     if(valid) {
-        int l=(int)((int64_t)(w-1-f->x2)*400/w), r=(int)((int64_t)(w-1-f->x1)*400/w);
-        int t=(int)((int64_t)(h-1-f->y2)*300/h), d=(int)((int64_t)(h-1-f->y1)*300/h);
+        int l=(int)((int64_t)(w-1-f->x2)*640/w), r=(int)((int64_t)(w-1-f->x1)*640/w);
+        int t=(int)((int64_t)(h-1-f->y2)*480/h), d=(int)((int64_t)(h-1-f->y1)*480/h);
         for(int i=0;i<FR01C_N;i++) {
             int px=fr01c_template[i][0], py=fr01c_template[i][1];
             /* FR01D: expand only the twelve perimeter nodes around the center. */
             int sx=i<12?115:100, sy=i<12?110:100;
             int x=l+(r-l)*(5000+(px-50)*sx)/10000;
             int y=t+(d-t)*(5000+(py-50)*sy)/10000;
-            xy[i][0]=x<0?0:x>399?399:x; xy[i][1]=y<0?0:y>299?299:y;
+            xy[i][0]=x<0?0:x>639?639:x; xy[i][1]=y<0?0:y>479?479:y;
         }
     }
     TickType_t now=xTaskGetTickCount();
@@ -653,7 +653,7 @@ static void fr01_publish(const face_detection_t *f, uint16_t w, uint16_t h)
     portEXIT_CRITICAL(&fr01_lock);
 }
 static void fr01c_pixel(int x,int y,uint32_t c) {
-    if((unsigned)x<400U && (unsigned)y<300U) fr01c_pixels[y*400+x]=c;
+    if((unsigned)x<640U && (unsigned)y<480U) fr01c_pixels[y*640+x]=c;
 }
 static void fr01c_line(int x,int y,int x2,int y2) {
     int dx=x2>x?x2-x:x-x2, dy=y2>y?y-y2:y2-y;
@@ -673,7 +673,7 @@ static void fr01c_render(void) {
     valid=valid && esp_dl_enabled && (xTaskGetTickCount()-tick)<=pdMS_TO_TICKS(750);
     if(!valid) { if(visible) lv_obj_add_flag(fr01c_canvas,LV_OBJ_FLAG_HIDDEN); visible=false; return; }
     if(visible && shown==seq) return;
-    memset(fr01c_pixels,0,400U*300U*4U);
+    memset(fr01c_pixels,0,640U*480U*4U);
     for(unsigned i=0;i<sizeof(fr01c_edges)/sizeof(fr01c_edges[0]);i++) {
         unsigned a=fr01c_edges[i][0],b=fr01c_edges[i][1]; fr01c_line(xy[a][0],xy[a][1],xy[b][0],xy[b][1]);
     }
@@ -682,12 +682,12 @@ static void fr01c_render(void) {
     lv_obj_remove_flag(fr01c_canvas,LV_OBJ_FLAG_HIDDEN); lv_obj_invalidate(fr01c_canvas); shown=seq; visible=true;
 }
 static void fr01c_init(void) {
-    fr01c_pixels=heap_caps_calloc(400U*300U,4,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    fr01c_pixels=heap_caps_calloc(640U*480U,4,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     if(!fr01c_pixels) { ESP_LOGW(TAG,"FR01C no PSRAM; overlay disabled"); return; }
     bsp_display_lock(0);
     fr01c_canvas=lv_canvas_create(camera_canvas);
     if(fr01c_canvas) {
-        lv_canvas_set_buffer(fr01c_canvas,fr01c_pixels,400,300,LV_COLOR_FORMAT_ARGB8888);
+        lv_canvas_set_buffer(fr01c_canvas,fr01c_pixels,640,480,LV_COLOR_FORMAT_ARGB8888);
         lv_obj_set_pos(fr01c_canvas,0,0);
         lv_obj_remove_flag(fr01c_canvas,LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(fr01c_canvas,LV_OBJ_FLAG_HIDDEN);
@@ -1196,11 +1196,9 @@ static void camera_video_frame_operation(uint8_t *camera_buf, uint8_t camera_buf
     if ((hmi_now_us - hmi_last_us) < 50000LL) return;
     hmi_last_us = hmi_now_us;
     korvo_hmi_perf_frame_mark(hmi_now_us); /* KORVO_PERF01 */
+    /* NATIVE_VGA_TEST */
     /* KORVO_VIDEO17_NATIVE400: VGA fallback o 400x300 real. */
-    if (!((camera_buf_hes == 640U && camera_buf_ves == 480U) ||
-          (camera_buf_hes == 400U && camera_buf_ves == 300U) ||
-          (camera_buf_hes == 320U && camera_buf_ves == 240U) ||
-          (camera_buf_hes == 240U && camera_buf_ves == 240U)) ||
+    if (!(camera_buf_hes == 640U && camera_buf_ves == 480U) ||
         camera_buf_len < (size_t)camera_buf_hes * camera_buf_ves * 2U) {
         static uint32_t bad_dims = 0;
         if ((++bad_dims % 100U) == 1U)
@@ -1209,7 +1207,7 @@ static void camera_video_frame_operation(uint8_t *camera_buf, uint8_t camera_buf
                      (unsigned long)camera_buf_ves, (unsigned)camera_buf_len);
         return;
     }
-    const size_t hmi_need = 400U * 300U * 2U;
+    const size_t hmi_need = 640U * 480U * 2U;
     if (v17_flip_display_buffer == NULL || v17_flip_display_buffer_size < hmi_need) {
         if (v17_flip_display_buffer != NULL) heap_caps_free(v17_flip_display_buffer);
         v17_flip_display_buffer = heap_caps_malloc(hmi_need, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -1222,19 +1220,19 @@ static void camera_video_frame_operation(uint8_t *camera_buf, uint8_t camera_buf
     }
     /* Giro 180 grados + muestreo directo: 400x300 -> 400x300 sin zoom,
        o VGA -> 400x300 en modo de respaldo. */
-    for (uint32_t y = 0; y < 300U; ++y) {
-        const uint32_t sy = camera_buf_ves - 1U - ((y * camera_buf_ves) / 300U);
+    for (uint32_t y = 0; y < 480U; ++y) {
+        const uint32_t sy = camera_buf_ves - 1U - y;
         const uint8_t *src = camera_buf + (size_t)sy * camera_buf_hes * 2U;
-        uint8_t *dst = v17_flip_display_buffer + (size_t)y * 400U * 2U;
-        for (uint32_t x = 0; x < 400U; ++x) {
+        uint8_t *dst = v17_flip_display_buffer + (size_t)y * 640U * 2U;
+        for (uint32_t x = 0; x < 640U; ++x) {
             const size_t sx = (size_t)(camera_buf_hes - 1U -
-                               ((x * camera_buf_hes) / 400U)) * 2U;
+                               x) * 2U;
             dst[2U*x] = src[sx];
             dst[2U*x+1U] = src[sx+1U];
         }
     }
     out_buf = v17_flip_display_buffer;
-    out_w = 400U; out_h = 300U;
+    out_w = 640U; out_h = 480U;
     bsp_display_lock(0);
     lv_canvas_set_buffer(camera_canvas, out_buf, out_w, out_h, lvgl_cam_rgb565_fmt);
     fr01c_render();
@@ -1529,7 +1527,7 @@ void app_main(void)
     }
 
     /* Allocate canvas buffers */
-    cam_buff_size = ALIGN_UP(400U * 300U * 2U, data_cache_line_size); /* VIDEO16 */ /* V17 */
+    cam_buff_size = ALIGN_UP(640U * 480U * 2U, data_cache_line_size); /* VIDEO16 */ /* V17 */
     for (int i = 0; i < NUM_BUFS; i++) {
         cam_buff[i] = heap_caps_aligned_calloc(data_cache_line_size, 1, cam_buff_size, MALLOC_CAP_SPIRAM);
         if (cam_buff[i] == NULL) {
@@ -1592,14 +1590,14 @@ void app_main(void)
     bsp_display_lock(0);
     lv_obj_t *v17_video_viewport = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(v17_video_viewport);
-    lv_obj_set_size(v17_video_viewport, 400, 300); /* V17.5 */ /* V17.5 exact */ /* V17.5 exact */
-    lv_obj_set_pos(v17_video_viewport, 292, 80); /* V17.5 */
+    lv_obj_set_size(v17_video_viewport, 640, 480); /* V17.5 */ /* V17.5 exact */ /* V17.5 exact */
+    lv_obj_set_pos(v17_video_viewport, 160, 0); /* V17.5 */
     lv_obj_set_style_bg_color(v17_video_viewport, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(v17_video_viewport, LV_OPA_COVER, 0);
     lv_obj_clear_flag(v17_video_viewport, LV_OBJ_FLAG_SCROLLABLE);
     camera_canvas = lv_canvas_create(v17_video_viewport);
     /* Initial canvas geometry must match the 320x240 buffer produced by VIDEO13. */
-    lv_canvas_set_buffer(camera_canvas, cam_buff[0], 400, 300, lvgl_cam_rgb565_fmt); /* VIDEO16 */
+    lv_canvas_set_buffer(camera_canvas, cam_buff[0], 640, 480, lvgl_cam_rgb565_fmt); /* VIDEO16 */
     assert(camera_canvas);
     lv_obj_set_pos(camera_canvas, 0, 0); /* VIDEO16: 400x300 sin zoom */
     lv_image_set_scale(camera_canvas, 256); /* LVGL 256=100% */

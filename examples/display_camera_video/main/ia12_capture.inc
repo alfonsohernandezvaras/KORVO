@@ -65,6 +65,18 @@ static void ia12_capture(const uint8_t *buf, uint32_t w, uint32_t h, size_t len,
     int64_t now = esp_timer_get_time();
     if (now - ia12_last_capture_us < 350000LL) return;
     if (uxQueueSpacesAvailable(ia12_queue) == 0) return;
+    /* IA12_SQUARE01: preserve aspect ratio; never stretch rectangular ROI. */
+    if (x1 < 0 || y1 < 0 || x2 > (int)w || y2 > (int)h || x2 <= x1 || y2 <= y1) return;
+    int rw = x2-x1, rh = y2-y1;
+    int side = rw > rh ? rw : rh;
+    if (side > (int)w || side > (int)h) return;
+    int left = x1 + (rw-side)/2, top = y1 + (rh-side)/2;
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (left + side > (int)w) left = (int)w-side;
+    if (top + side > (int)h) top = (int)h-side;
+    ESP_LOGI("IA12", "SQUARE01 roi=%dx%d square=%d x=%d y=%d frame=%lux%lu", rw,rh,side,left,top,(unsigned long)w,(unsigned long)h);
+    x1=left; y1=top; x2=left+side; y2=top+side;
     uint8_t *pixels = heap_caps_malloc(IA12_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!pixels) { ESP_LOGW("IA12", "no PSRAM for capture"); return; }
     const uint8_t *src = buf;

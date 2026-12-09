@@ -793,9 +793,10 @@ void korvo_hmi_init(void)
     lv_obj_set_pos(s_guide, 342, 110); /* V17.6 horizontal only */ /* V17.4 centered ROI */
     lv_obj_set_style_border_width(s_guide, 4, 0);
     lv_obj_set_style_border_color(s_guide, lv_color_white(), 0);
-    lv_obj_set_style_border_opa(s_guide, LV_OPA_90, 0);
+    lv_obj_set_style_border_opa(s_guide, LV_OPA_TRANSP, 0); /* FIX04 */
     lv_obj_set_style_radius(s_guide, 18, 0);
     lv_obj_set_style_bg_opa(s_guide, LV_OPA_TRANSP, 0);
+    lv_obj_add_flag(s_guide, LV_OBJ_FLAG_HIDDEN);
 
     /*
      * Dynamic ESP-DL face overlay.
@@ -818,18 +819,18 @@ void korvo_hmi_init(void)
     lv_obj_add_flag(s_face_center, LV_OBJ_FLAG_HIDDEN);
 
     s_message = lv_label_create(screen);
-    lv_label_set_text(s_message, "POSICIONE SU ROSTRO\nEN EL RECUADRO");
+    lv_label_set_text(s_message, "POSICIONE SU ROSTRO");
     lv_obj_set_style_text_color(s_message, lv_color_white(), 0);
     lv_obj_set_style_text_align(s_message, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_bg_color(s_message, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_message, LV_OPA_70, 0);
     lv_obj_set_style_pad_all(s_message, 8, 0);
-    lv_obj_set_width(s_message, 400);
-    lv_obj_set_pos(s_message, 292, 411); /* V17.6 horizontal only */ /* V17.4 */
+    lv_obj_set_width(s_message, 620);
+    lv_obj_set_pos(s_message, 170, 411); /* V17.6 horizontal only */ /* V17.4 */
     /* EXP04: panel independiente, visible solo durante el analisis. */
     s_exp04_panel=lv_obj_create(screen);
-    lv_obj_set_size(s_exp04_panel,400,64);
-    lv_obj_set_pos(s_exp04_panel,292,411);
+    lv_obj_set_size(s_exp04_panel,620,64);
+    lv_obj_set_pos(s_exp04_panel,170,411);
     lv_obj_set_style_pad_all(s_exp04_panel,4,0);
     lv_obj_set_style_bg_color(s_exp04_panel,lv_color_black(),0);
     lv_obj_remove_flag(s_exp04_panel,LV_OBJ_FLAG_SCROLLABLE);
@@ -847,8 +848,8 @@ void korvo_hmi_init(void)
      * (viewport x=292..692, y=80..380). No toca el canvas. */
     s_perf_bar = lv_label_create(screen);
     lv_label_set_text(s_perf_bar, "FPS:-- | CPU0:-- | CPU1:-- | HMI:--ms");
-    lv_obj_set_pos(s_perf_bar, 292, 383);
-    lv_obj_set_size(s_perf_bar, 400, 25);
+    lv_obj_set_pos(s_perf_bar, 160, 383);
+    lv_obj_set_size(s_perf_bar, 640, 25);
     lv_obj_set_style_bg_color(s_perf_bar, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_perf_bar, LV_OPA_70, 0);
     lv_obj_set_style_text_color(s_perf_bar, lv_color_white(), 0);
@@ -970,7 +971,7 @@ void korvo_hmi_wake(void)
     reset_face_track();
     s_face_state = KORVO_HMI_FACE_POSITION;
     s_ia10_visual_state = 0;
-    set_message("POSICIONE SU ROSTRO\nEN EL RECUADRO");
+    set_message("POSICIONE SU ROSTRO");
 }
 
 void korvo_hmi_no_face(void)
@@ -1032,10 +1033,10 @@ void korvo_hmi_track_face(const face_detection_t *face,
      * Map them to the LCD canvas. The current project uses rotation=0 in
      * normal operation; this mapping follows the aspect-fit dimensions.
      */
-    const int video_w = 400;
-    const int video_h = 300;
-    const int video_x = 292;
-    const int video_y = 80;
+    const int video_w = 640;
+    const int video_h = 480;
+    const int video_x = 160;
+    const int video_y = 0;
     int sx1 = video_x + (x1 * video_w) / camera_width;
     int sy1 = video_y + (y1 * video_h) / camera_height;
     int sx2 = video_x + (x2 * video_w) / camera_width;
@@ -1060,6 +1061,8 @@ void korvo_hmi_track_face(const face_detection_t *face,
     lv_obj_move_foreground(s_face_box);
     lv_obj_move_foreground(s_face_center);
     lv_obj_move_foreground(s_message);
+    if(s_v17_location) lv_obj_move_foreground(s_v17_location);
+    if(s_perf_bar) lv_obj_move_foreground(s_perf_bar);
     if(s_exp04_panel && !lv_obj_has_flag(s_exp04_panel,LV_OBJ_FLAG_HIDDEN)) lv_obj_move_foreground(s_exp04_panel);
     if (s_motion_diag != NULL) {
         lv_obj_move_foreground(s_motion_diag);
