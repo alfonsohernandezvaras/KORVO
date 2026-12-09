@@ -824,13 +824,13 @@ void korvo_hmi_init(void)
     lv_obj_set_style_text_align(s_message, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_bg_color(s_message, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_message, LV_OPA_70, 0);
-    lv_obj_set_style_pad_all(s_message, 8, 0);
-    lv_obj_set_width(s_message, 620);
-    lv_obj_set_pos(s_message, 170, 411); /* V17.6 horizontal only */ /* V17.4 */
+    lv_obj_set_style_pad_all(s_message, 3, 0);
+    lv_obj_set_width(s_message, 480);
+    lv_obj_set_pos(s_message, 260, 433); /* V17.6 horizontal only */ /* V17.4 */
     /* EXP04: panel independiente, visible solo durante el analisis. */
     s_exp04_panel=lv_obj_create(screen);
-    lv_obj_set_size(s_exp04_panel,620,64);
-    lv_obj_set_pos(s_exp04_panel,170,411);
+    lv_obj_set_size(s_exp04_panel,480,46);
+    lv_obj_set_pos(s_exp04_panel,260,433);
     lv_obj_set_style_pad_all(s_exp04_panel,4,0);
     lv_obj_set_style_bg_color(s_exp04_panel,lv_color_black(),0);
     lv_obj_remove_flag(s_exp04_panel,LV_OBJ_FLAG_SCROLLABLE);
@@ -848,8 +848,8 @@ void korvo_hmi_init(void)
      * (viewport x=292..692, y=80..380). No toca el canvas. */
     s_perf_bar = lv_label_create(screen);
     lv_label_set_text(s_perf_bar, "FPS:-- | CPU0:-- | CPU1:-- | HMI:--ms");
-    lv_obj_set_pos(s_perf_bar, 160, 383);
-    lv_obj_set_size(s_perf_bar, 640, 25);
+    lv_obj_set_pos(s_perf_bar, 260, 408);
+    lv_obj_set_size(s_perf_bar, 480, 25);
     lv_obj_set_style_bg_color(s_perf_bar, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_perf_bar, LV_OPA_70, 0);
     lv_obj_set_style_text_color(s_perf_bar, lv_color_white(), 0);
@@ -1033,10 +1033,10 @@ void korvo_hmi_track_face(const face_detection_t *face,
      * Map them to the LCD canvas. The current project uses rotation=0 in
      * normal operation; this mapping follows the aspect-fit dimensions.
      */
-    const int video_w = 640;
-    const int video_h = 480;
-    const int video_x = 160;
-    const int video_y = 0;
+    const int video_w = 480;
+    const int video_h = 360;
+    const int video_x = 260;
+    const int video_y = 48;
     int sx1 = video_x + (x1 * video_w) / camera_width;
     int sy1 = video_y + (y1 * video_h) / camera_height;
     int sx2 = video_x + (x2 * video_w) / camera_width;
