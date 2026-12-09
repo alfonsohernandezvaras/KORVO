@@ -3036,6 +3036,8 @@ static esp_err_t reboot_p(httpd_req_t *r)
 
 
 #include "face_sync.inc"
+#include "esp_heap_caps.h"
+#include "ia13_lab.inc"
 
 esp_err_t korvo_web_start(void)
 
@@ -3059,7 +3061,7 @@ esp_err_t korvo_web_start(void)
 
 
 
-    c.max_uri_handlers = 40;
+    c.max_uri_handlers = 48;
 
     c.lru_purge_enable = true;
 
@@ -3099,6 +3101,8 @@ esp_err_t korvo_web_start(void)
 
     korvo_video01_register(s_server);
     const httpd_uri_t u[] = {
+        { .uri="/ia13-lab", .method=HTTP_GET, .handler=lab_page },
+        { .uri="/api/ia13/lab", .method=HTTP_GET, .handler=lab_data },
         { .uri="/api/faces/list", .method=HTTP_GET, .handler=fs_list },
         { .uri="/api/faces/put", .method=HTTP_POST, .handler=fs_put },
         { .uri="/api/faces/delete", .method=HTTP_POST, .handler=fs_delete },
