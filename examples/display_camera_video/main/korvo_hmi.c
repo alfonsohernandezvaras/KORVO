@@ -52,6 +52,9 @@ void korvo_hmi_perf_frame_mark(int64_t frame_us)
     s_perf_frames++;
 }
 
+/* MFN13_SNAPSHOT: publish existing HMI sample atomically. */
+static uint32_t mfn13_sample;
+uint32_t mfn13_perf_snapshot(void) { return __atomic_load_n(&mfn13_sample,__ATOMIC_ACQUIRE); }
 static void korvo_perf_timer_cb(lv_timer_t *timer)
 {
     (void)timer;
@@ -96,6 +99,8 @@ static void korvo_perf_timer_cb(lv_timer_t *timer)
     } else {
         snprintf(buf, sizeof(buf), "FPS:%u | CPU0:-- | CPU1:-- | HMI:%ums", fps, interval_ms);
     }
+    uint32_t packed = (fps > 254 ? 254 : fps) | ((valid[0] ? load[0] : 255U)<<8) | ((valid[1] ? load[1] : 255U)<<16) | (dt ? 0x80000000U : 0U);
+    __atomic_store_n(&mfn13_sample,packed,__ATOMIC_RELEASE);
     lv_label_set_text(s_perf_bar, buf);
 }
 

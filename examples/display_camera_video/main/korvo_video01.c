@@ -489,11 +489,46 @@ static esp_err_t spv_page(httpd_req_t *r)
 }
 
 /* KORVO_TELEMETRY02: no tasks, timers or sampling until main completes boot. */
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include <stdint.h>
+/* MFN10_COUNTER: passive sampling, no new task. */
+static uint32_t mfn10_frames;
+void mfn10_hmi_mark(void) { __atomic_add_fetch(&mfn10_frames, 1, __ATOMIC_RELAXED); }
+static void mfn10_cpu(char *a, char *b, int64_t now) {
+    static uint64_t prev[2]; static int64_t last;
+    snprintf(a,16,"null"); snprintf(b,16,"null");
+#if configGENERATE_RUN_TIME_STATS && configUSE_TRACE_FACILITY
+    uint64_t cur[2];
+    for (int i=0;i<2;i++) {
+        TaskHandle_t h=xTaskGetIdleTaskHandleForCore(i);
+        if (!h) return;
+        TaskStatus_t st={0}; vTaskGetInfo(h,&st,pdFALSE,eInvalid);
+        cur[i]=st.ulRunTimeCounter;
+    }
+    if(last && now>last) for(int i=0;i<2;i++) {
+        if(cur[i]>=prev[i]) {
+            double pct=100.0*(1.0-(double)(cur[i]-prev[i])/(double)(now-last));
+            if(pct>=-2 && pct<=102) snprintf(i?b:a,16,"%.2f",pct<0?0:pct>100?100:pct);
+        }
+    }
+    prev[0]=cur[0]; prev[1]=cur[1]; last=now;
+#endif
+}
 static volatile bool kt02_enabled = false;
 void korvo_video01_telemetry_enable(void)
 {
     kt02_enabled = true;
     ESP_LOGI(TAG, "TELEMETRY READY - passive HTTP sampling enabled");
+}
+static esp_err_t mfn13_page(httpd_req_t *r) {
+ httpd_resp_set_type(r,"text/html; charset=utf-8");
+ httpd_resp_set_hdr(r,"Cache-Control","no-store");
+ return httpd_resp_sendstr(r,
+"<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>KORVO TELEMETRY03</title><style>\n"
+"*{box-sizing:border-box}body{margin:0;background:#101b25;color:#e4edf5;font:16px system-ui;padding:24px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #304353;margin-bottom:20px}h1{font-size:24px}small{color:#9eb2c4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card{background:#192a38;border:1px solid #304353;border-radius:12px;padding:18px}.gauge{width:150px;height:150px;margin:12px auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#38bdf8 var(--p),#304353 0)}.gauge b{background:#192a38;border-radius:50%;width:126px;height:126px;display:grid;place-items:center;font-size:30px}.value{font-size:32px;color:#38bdf8}p{margin:8px 0}button{background:#304353;color:white;border:0;border-radius:6px;padding:10px}#status{color:#fbbf24}a{color:#38bdf8}</style><header><div><h1>KORVO | TELEMETRY03</h1><small>ESP32-S31 / MFN13 / Diagnostico pasivo</small></div><button onclick=\"refresh()\">Actualizar</button></header><p id=\"status\">Esperando datos</p><div class=\"grid\" id=\"cards\"></div><p><a href=\"/api/telemetry\">JSON original</a> | <a href=\"/isp02\">Laboratorio fotografico</a></p><small>Minimos de memoria desde arranque. Maximos CPU observados durante esta sesion web. HMI: intervalo de cuadros, no tasa de refresco LCD.</small><script>\n"
+"const $=id=>document.getElementById(id);let busy=false,peak=[null,null];const num=x=>typeof x==='number'&&Number.isFinite(x);const fmt=(x,s='')=>num(x)?x.toFixed(1)+s:'N/D';const kib=x=>num(x)?fmt(x/1024,' KiB'):'N/D';const pct=m=>num(m?.total)&&m.total>0&&num(m.used)?100*m.used/m.total:null;function card(name,value,detail='',g=false){let e=document.createElement('section');e.className='card';let h=document.createElement('small');h.textContent=name;e.append(h);let v=document.createElement('div');v.className=g?'gauge':'value';if(g){v.style.setProperty('--p',(num(value)?Math.max(0,Math.min(100,value)):0)+'%');let b=document.createElement('b');b.textContent=fmt(value,'%');v.append(b)}else v.textContent=value;e.append(v);let p=document.createElement('p');p.textContent=detail;e.append(p);return e}async function refresh(){if(busy||document.hidden)return;busy=true;try{let r=await fetch('/api/telemetry',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);let d=await r.json(),c=d.cpu||{},m=d.memory||{},v=d.video||{};let cp=[c.core0_pct,c.core1_pct];cp.forEach((x,i)=>{if(num(x))peak[i]=Math.max(peak[i]??0,x)});let cards=cp.map((x,i)=>card('CPU '+i,x,'Maximo sesion: '+fmt(peak[i],'%'),true));for(let [name,x] of [['RAM INTERNA',m.internal],['PSRAM',m.psram]])cards.push(card(name,pct(x),'Libre '+kib(x?.free)+' | Min '+kib(x?.minimum_free)+' | Bloque '+kib(x?.largest_free),true));cards.push(card('HMI FPS',fmt(v.fps_hmi),'Camara: '+(v.camera_ok?'OK':'No disponible')),card('CAMARA FPS',fmt(v.fps_camera_callbacks),'Callbacks: '+((v.callbacks != null ? v.callbacks : 'N/D'))),card('MJPEG FPS',fmt(v.fps_mjpeg_encoded),'Clientes: '+((v.mjpeg_clients != null ? v.mjpeg_clients : 'N/D'))),card('UPTIME',fmt(d.uptime_ms/1000,' s'),d.version||'N/D'),card('IA12 / IA13','N/D','Consultar log UART; sin contador publicado'));$('cards').replaceChildren(...cards);$('status').textContent='ONLINE | '+new Date().toLocaleTimeString('es-CL')}catch(e){$('status').textContent='SIN DATOS ACTUALES | '+e.message;$('cards').replaceChildren()}finally{busy=false}}refresh();setInterval(refresh,2000);</script></html>\n"
+ );
 }
 static esp_err_t kt02_data(httpd_req_t *r)
 {
@@ -516,22 +551,37 @@ static esp_err_t kt02_data(httpd_req_t *r)
     multi_heap_info_t ir={0},pr={0};
     heap_caps_get_info(&ir,MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
     heap_caps_get_info(&pr,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-    char b[1100];
+    static uint32_t last_hmi; static int64_t last_hmi_us;
+    uint32_t hmi=__atomic_load_n(&mfn10_frames,__ATOMIC_RELAXED);
+    char hfps[24]="null", cpu0[16],cpu1[16];
+    if(last_hmi_us && now>last_hmi_us) snprintf(hfps,sizeof(hfps),"%.2f",(double)(uint32_t)(hmi-last_hmi)*1000000.0/(now-last_hmi_us));
+    last_hmi=hmi; last_hmi_us=now;
+    mfn10_cpu(cpu0,cpu1,now);
+    extern uint32_t mfn13_perf_snapshot(void);
+    uint32_t sample=mfn13_perf_snapshot();
+    snprintf(cpu0,sizeof(cpu0),"null"); snprintf(cpu1,sizeof(cpu1),"null"); snprintf(hfps,sizeof(hfps),"null");
+    if(sample & 0x80000000U) {
+        unsigned c0=(sample>>8)&255U,c1=(sample>>16)&255U;
+        if(c0<=100) snprintf(cpu0,sizeof(cpu0),"%u",c0);
+        if(c1<=100) snprintf(cpu1,sizeof(cpu1),"%u",c1);
+        snprintf(hfps,sizeof(hfps),"%u",(unsigned)(sample&255U));
+    }
+    char b[1200];
     snprintf(b,sizeof(b),
-      "{\"version\":\"TELEMETRY02\",\"status\":\"ready\",\"uptime_ms\":%lld,"
-      "\"cpu\":{\"core0_pct\":null,\"core1_pct\":null},"
+      "{\"version\":\"TELEMETRY03-MFN13\",\"status\":\"ready\",\"uptime_ms\":%lld,"
+      "\"cpu\":{\"core0_pct\":%s,\"core1_pct\":%s},"
       "\"memory\":{\"internal\":{\"total\":%u,\"used\":%u,\"free\":%u,\"minimum_free\":%u,\"largest_free\":%u},"
       "\"psram\":{\"total\":%u,\"used\":%u,\"free\":%u,\"minimum_free\":%u,\"largest_free\":%u}},"
       "\"video\":{\"camera_ok\":%s,\"fps_camera_callbacks\":%.2f,\"fps_mjpeg_encoded\":%.2f,"
-      "\"fps_hmi\":null,\"mjpeg_clients\":%lu,\"frames\":%lu,\"callbacks\":%lu,"
+      "\"fps_hmi\":%s,\"mjpeg_clients\":%lu,\"frames\":%lu,\"callbacks\":%lu,"
       "\"rejected\":%lu,\"encode_errors\":%lu},"
       "\"network\":{\"sockets_configured\":%d}}",
-      (long long)(now/1000),
+      (long long)(now/1000),cpu0,cpu1,
       (unsigned)(ir.total_free_bytes+ir.total_allocated_bytes),(unsigned)ir.total_allocated_bytes,
       (unsigned)ir.total_free_bytes,(unsigned)ir.minimum_free_bytes,(unsigned)ir.largest_free_block,
       (unsigned)(pr.total_free_bytes+pr.total_allocated_bytes),(unsigned)pr.total_allocated_bytes,
       (unsigned)pr.total_free_bytes,(unsigned)pr.minimum_free_bytes,(unsigned)pr.largest_free_block,
-      korvo_video01_ready()?"true":"false",(double)fps_camera,(double)fps_jpeg,
+      korvo_video01_ready()?"true":"false",(double)fps_camera,(double)fps_jpeg,hfps,
       (unsigned long)stream_clients,(unsigned long)f,(unsigned long)c,
       (unsigned long)rejected,(unsigned long)encode_errors,CONFIG_LWIP_MAX_SOCKETS);
     httpd_resp_set_type(r,"application/json");
@@ -541,6 +591,8 @@ static esp_err_t kt02_data(httpd_req_t *r)
 
 void korvo_video01_register(httpd_handle_t server){
     /* Only registration here: handler returns 503 until main signals boot complete. */
+    httpd_uri_t mfn13={.uri="/telemetry",.method=HTTP_GET,.handler=mfn13_page};
+    ESP_LOGI(TAG,"MFN13 page registration: %s",esp_err_to_name(httpd_register_uri_handler(server,&mfn13)));
     httpd_uri_t kt02={.uri="/api/telemetry",.method=HTTP_GET,.handler=kt02_data};
     esp_err_t kt02_err=httpd_register_uri_handler(server,&kt02);
     ESP_LOGI(TAG,"TELEMETRY INIT - URI registration: %s",esp_err_to_name(kt02_err));

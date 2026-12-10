@@ -1241,6 +1241,8 @@ static void camera_video_frame_operation(uint8_t *camera_buf, uint8_t camera_buf
     /* Scale and position configured once at canvas initialization. */
     lv_obj_invalidate(camera_canvas);
     bsp_display_unlock();
+    extern void mfn10_hmi_mark(void);
+    mfn10_hmi_mark();
 }
 
 
