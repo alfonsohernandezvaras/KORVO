@@ -295,7 +295,7 @@ dependencies:
       type: service
     version: 0.8.0
   espressif/esp-dl:
-    component_hash: bec531351a359de9f49f7bad90038e5328a24d004da56d0a27731f9448ce7af8
+    component_hash: e4137a2f8f07eff4c9bcdbc1f42dfa8e0073ba7c3f7d63e40b8ca3813ef1b03c
     dependencies:
     - name: espressif/dl_fft
       registry_url: https://components.espressif.com
@@ -321,7 +321,7 @@ dependencies:
     - esp32s2
     - esp32s3
     - esp32s31
-    version: 3.3.15
+    version: 3.3.16
   espressif/esp_cam_sensor:
     component_hash: 0a2775d95fae99449bb4c044feab6d887e9db309602fad8df6c3fc58bc6e1b6d
     dependencies:
@@ -465,7 +465,7 @@ dependencies:
       type: service
     version: 1.8.0
   espressif/human_face_detect:
-    component_hash: 78e59910d978521b75402062adb6496deb8f03b45581c39c748fa15000bf3e28
+    component_hash: 9f063214bb74ab8ccf64795fa3d86472b3c77a2327f5ea605987420c1785f470
     dependencies:
     - name: espressif/esp-dl
       registry_url: https://components.espressif.com
@@ -474,7 +474,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 0.5.2
+    version: 0.5.3
   espressif/human_face_recognition:
     component_hash: 1c7d89f2bdf59ecf8396d657576cbf88739b20156edf990df0f9859e018c08f8
     dependencies:

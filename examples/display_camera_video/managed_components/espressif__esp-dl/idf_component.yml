@@ -15,7 +15,7 @@ description: esp-dl is a lightweight and efficient neural network inference fram
 license: MIT
 repository: git://github.com/espressif/esp-dl.git
 repository_info:
-  commit_sha: 512ed0b0dc5f5320f3d9ca5a5aea189803f87f31
+  commit_sha: 1fedcc4a67ce1dcedb7132526df2e089d2d6f798
   path: esp-dl
 targets:
 - esp32
@@ -28,4 +28,4 @@ targets:
 - esp32s3
 - esp32s31
 url: https://github.com/espressif/esp-dl/tree/master/esp-dl
-version: 3.3.15
+version: 3.3.16

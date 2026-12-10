@@ -4016,6 +4016,13 @@ CONFIG_CU_DIAGNOSTICS_COLOR_ALWAYS=y
 # end of CMake Utilities
 
 #
+# ESP-DL
+#
+# default:
+# CONFIG_ESPDL_COMPILE_STRIP is not set
+# end of ESP-DL
+
+#
 # Espressif Camera Sensors Configurations
 #
 
