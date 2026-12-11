@@ -1226,8 +1226,7 @@ static void camera_video_frame_operation(uint8_t *camera_buf, uint8_t camera_buf
         const uint8_t *src = camera_buf + (size_t)sy * camera_buf_hes * 2U;
         uint8_t *dst = v17_flip_display_buffer + (size_t)y * 480U * 2U;
         for (uint32_t x = 0; x < 480U; ++x) {
-            const size_t sx = (size_t)(camera_buf_hes - 1U -
-                               ((x * 4U + 2U) / 3U)) * 2U;
+            const size_t sx = (size_t)(camera_buf_hes - 1U - ((x * 4U + 2U) / 3U)) * 2U;
             dst[2U*x] = src[sx];
             dst[2U*x+1U] = src[sx+1U];
         }
