@@ -14,6 +14,7 @@ static uint8_t ia12_person_evidence = 0, ia12_card_evidence = 0;
 static bool ia12_finalized = false;
 static bool ia12_face_active = false;
 static int64_t ia12_last_face_us = 0;
+#include "mfn17_preprocess.inc"
 static void ia12_writer(void *unused)
 {
     (void)unused;
@@ -46,6 +47,7 @@ static void ia12_writer(void *unused)
         }
         if (ok) { ia12_saved++; ESP_LOGI("IA12", "SD OK %s", filename); }
         else { ia12_failed++; ESP_LOGW("IA12", "SD ERROR %s", filename); }
+        if (ok) mfn17_inspect(job.pixels, (unsigned)job.index);
         heap_caps_free(job.pixels);
     }
 }
