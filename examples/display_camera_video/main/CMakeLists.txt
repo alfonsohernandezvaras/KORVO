@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "korvo_video01.c"
+    SRCS "korvo_mfn14.cpp" "korvo_video01.c"
         "main.c" "korvo_ia13.c"
         "app_video.c"
         "face_detect.cpp"
@@ -19,6 +19,7 @@ idf_component_register(
         "."
 
     REQUIRES
+        espressif__human_face_recognition
         esp_driver_jpeg
         esp_driver_ppa
         nvs_flash

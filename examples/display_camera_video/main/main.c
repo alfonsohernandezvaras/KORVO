@@ -1,3 +1,4 @@
+#include "korvo_mfn14.h"
 /*
  * SPDX-FileCopyrightText: 2025-2026 Espressif Systems (Shanghai) CO LTD
  *
@@ -1453,6 +1454,7 @@ static void gateway_hmi_task(void *arg)
 
 void app_main(void)
 {
+    korvo_mfn14_start();
     esp_err_t ret = ESP_OK;
 
     /* Diagnostic boot reason. No automatic cold-boot restart. */
