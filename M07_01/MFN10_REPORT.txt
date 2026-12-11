@@ -1,0 +1,172 @@
+[1/10] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build\bootloader && C:\Espressif\python_env\idf6.1_py3.14_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v6.1/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/bootloader/bootloader.bin"
+
+Bootloader binary size 0x5a80 bytes. 0x580 bytes (6%) free.
+
+
+[2/10] No install step for 'bootloader'
+[3/10] Completed 'bootloader'
+[4/10] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/korvo_video01.c.obj
+[5/10] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/main.c.obj
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c: In function 'fr01c_render':
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:674:5: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  674 |     if(!valid) { if(visible) lv_obj_add_flag(fr01c_canvas,LV_OBJ_FLAG_HIDDEN); visible=false; return; }
+      |     ^~
+In file included from C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/managed_components/lvgl__lvgl/include/lvgl/lvgl.h:21,
+                 from C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/managed_components/lvgl__lvgl/lvgl.h:1,
+                 from C:/KORVO/M07_01/esp-bsp/bsp/esp32_s31_korvo_1/include/bsp/esp32_s31_korvo_1.h:30,
+                 from C:/KORVO/M07_01/esp-bsp/bsp/esp32_s31_korvo_1/include/bsp/esp-bsp.h:8,
+                 from C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:19:
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:682:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  682 |     lv_obj_remove_flag(fr01c_canvas,LV_OBJ_FLAG_HIDDEN); lv_obj_invalidate(fr01c_canvas); shown=seq; visible=true;
+      |     ^~~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c: In function 'fr01c_init':
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:692:9: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+  692 |         lv_obj_remove_flag(fr01c_canvas,LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
+      |         ^~~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:693:9: warning: 'lv_obj_add_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). [-Wdeprecated-declarations]
+  693 |         lv_obj_add_flag(fr01c_canvas,LV_OBJ_FLAG_HIDDEN);
+      |         ^~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:239:6: note: declared here
+  239 | void lv_obj_add_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c: In function 'app_main':
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:1599:5: warning: 'lv_obj_remove_flag' is deprecated: Use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). [-Wdeprecated-declarations]
+ 1599 |     lv_obj_clear_flag(v17_video_viewport, LV_OBJ_FLAG_SCROLLABLE);
+      |     ^~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/managed_components/lvgl__lvgl/include/lvgl/core/lv_obj.h:248:6: note: declared here
+  248 | void lv_obj_remove_flag(lv_obj_t * obj, lv_obj_flag_t f);
+      |      ^~~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c: At top level:
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:1393:13: warning: 'gateway_hmi_task' defined but not used [-Wunused-function]
+ 1393 | static void gateway_hmi_task(void *arg)
+      |             ^~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:1363:13: warning: 'p18_gateway_sip_flags_task' defined but not used [-Wunused-function]
+ 1363 | static void p18_gateway_sip_flags_task(void *arg)
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:1328:20: warning: 'sip_hmi_state' defined but not used [-Wunused-function]
+ 1328 | static const char *sip_hmi_state(korvo_sip_state_t state)
+      |                    ^~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:401:13: warning: 'calc_aspect_fit' defined but not used [-Wunused-function]
+  401 | static void calc_aspect_fit(
+      |             ^~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:361:18: warning: 'app_image_process_scale_crop' defined but not used [-Wunused-function]
+  361 | static esp_err_t app_image_process_scale_crop(
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/main/main.c:80:16: warning: 'v17_flip_row_tmp' defined but not used [-Wunused-variable]
+   80 | static uint8_t v17_flip_row_tmp[640] __attribute__((aligned(4)));
+      |                ^~~~~~~~~~~~~~~~
+[6/10] Linking C static library esp-idf\main\libmain.a
+[7/10] Generating esp-idf/esp_system/ld/sections.ld
+NOTE: C:/Espressif/frameworks/esp-idf-v6.1/components/fatfs/Kconfig:240: FATFS_PRINT_LLI: 'default 0' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+NOTE: C:/Espressif/frameworks/esp-idf-v6.1/components/fatfs/Kconfig:245: FATFS_PRINT_FLOAT: 'default 0' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+Default value for WIFI_RMT_STATIC_RX_BUFFER_NUM in sdkconfig is 10 but it is 16 according to Kconfig.
+Using default value from sdkconfig (10).
+Default value for ESP_WIFI_STATIC_RX_BUFFER_NUM in sdkconfig is 2 but it is 16 according to Kconfig.
+Using default value from sdkconfig (2).
+Default value for WIFI_RMT_RX_BA_WIN in sdkconfig is 6 but it is 16 according to Kconfig.
+Using default value from sdkconfig (6).
+Default value for ESP_WIFI_RX_BA_WIN in sdkconfig is 2 but it is 16 according to Kconfig.
+Using default value from sdkconfig (2).
+Default value for FREERTOS_USE_TRACE_FACILITY in sdkconfig is y but it is n according to Kconfig.
+Using default value from sdkconfig (y).
+Default value for FREERTOS_GENERATE_RUN_TIME_STATS in sdkconfig is y but it is n according to Kconfig.
+Using default value from sdkconfig (y).
+Default value for LWIP_TCP_OOSEQ_MAX_PBUFS in sdkconfig is 4 but it is 0 according to Kconfig.
+Using default value from sdkconfig (4).
+Default value for LV_COLOR_MIX_ROUND_OFS in sdkconfig is 128 but it is 0 according to Kconfig.
+Using default value from sdkconfig (128).
+Default value for LV_OBJ_STYLE_CACHE in sdkconfig is n but it is y according to Kconfig.
+Using default value from sdkconfig (n).
+Default value for LV_USE_THEME_MONO in sdkconfig is n but it is y according to Kconfig.
+Using default value from sdkconfig (n).
+Default value for LV_TXT_BREAK_CHARS in sdkconfig is " ,.;:-_)}" but it is " ,.;:-_)]}" according to Kconfig.
+Using default value from sdkconfig (" ,.;:-_)}").
+Default value for LV_USE_ASSERT_MALLOC in sdkconfig is y but it is n according to Kconfig.
+Using default value from sdkconfig (y).
+Default value for LV_USE_ASSERT_NULL in sdkconfig is y but it is n according to Kconfig.
+
+Using default value from sdkconfig (y).
+
+Default value for LV_ASSERT_HANDLER_INCLUDE in sdkconfig is "assert.h" but it is "" according to Kconfig.
+
+Using default value from sdkconfig ("assert.h").
+
+Skipping linker fragment parsing, fragment files unchanged
+
+[8/10] Linking CXX executable intercom_acceso.elf
+[9/10] Generating binary image from built executable
+esptool v5.4.0
+
+Creating ESP32-S31 image...
+
+Merged 4 ELF sections.
+
+Successfully created ESP32-S31 image.
+
+Generated C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/intercom_acceso.bin
+[10/10] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build && C:\Espressif\python_env\idf6.1_py3.14_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v6.1/components/partition_table/check_sizes.py --offset 0x8000 partition --type app C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/partition_table/partition-table.bin C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/intercom_acceso.bin"
+intercom_acceso.bin binary size 0x5e45b0 bytes. Smallest app partition is 0x7f0000 bytes. 0x20ba50 bytes (26%) free.
+
+Executing action: all (aliases: build)
+Running ninja in directory C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build
+Executing "ninja all"...
+
+
+Project build complete. To flash, run:
+ idf.py flash
+or
+ idf.py -p PORT flash
+or
+ python -m esptool --chip esp32s31 -b 460800 --before default-reset --after hard-reset --no-stub write-flash --flash-mode dio --flash-size 16MB --flash-freq 80m 0x2000 build\bootloader\bootloader.bin 0x8000 build\partition_table\partition-table.bin 0xe000 build\ota_data_initial.bin 0x10000 build\intercom_acceso.bin
+or from the "C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build" directory
+ python -m esptool --chip esp32s31 -b 460800 --before default-reset --after hard-reset --no-stub write-flash "@flash_args"
+[1/4] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build && C:\Espressif\python_env\idf6.1_py3.14_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v6.1/components/partition_table/check_sizes.py --offset 0x8000 partition --type app C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/partition_table/partition-table.bin C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/intercom_acceso.bin"
+intercom_acceso.bin binary size 0x5e45b0 bytes. Smallest app partition is 0x7f0000 bytes. 0x20ba50 bytes (26%) free.
+
+[2/4] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build\bootloader && C:\Espressif\python_env\idf6.1_py3.14_env\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v6.1/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/bootloader/bootloader.bin"
+
+Bootloader binary size 0x5a80 bytes. 0x580 bytes (6%) free.
+
+
+[3/4] No install step for 'bootloader'
+[4/4] Completed 'bootloader'
+[0/1] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build && C:\Espressif\tools\cmake\4.0.3\bin\cmake.exe -D IDF_SIZE_TOOL=C:/Espressif/python_env/idf6.1_py3.14_env/Scripts/python.exe;-m;esp_idf_size -D MAP_FILE=C:/KORVO/M07_01/esp-bsp/examples/display_camera_video/build/intercom_acceso.map -D OUTPUT_JSON= -P C:/Espressif/frameworks/esp-idf-v6.1/tools/cmake/run_size_tool.cmake"
+Memory Type Usage Summary
+┌─────────────────────┬──────────────┬──────────┬────────────────┬───────────────┐
+│ Memory Type/Section │ Used [bytes] │ Used [%] │ Remain [bytes] │ Total [bytes] │
+├─────────────────────┼──────────────┼──────────┼────────────────┼───────────────┤
+│ Flash               │      6060458 │          │                │               │
+│    .text            │      3529290 │          │                │               │
+│    .rodata          │      2530612 │          │                │               │
+│    .init_array      │          284 │          │                │               │
+│    .appdesc         │          256 │          │                │               │
+│    .tdata           │           16 │          │                │               │
+│ DIRAM               │       173496 │    34.44 │         330248 │        503744 │
+│    .text            │        95488 │    18.96 │                │               │
+│    .bss             │        55880 │    11.09 │                │               │
+│    .data            │        22128 │     4.39 │                │               │
+│ External RAM        │        28736 │     0.04 │       67080128 │      67108864 │
+│    .bss             │        28736 │     0.04 │                │               │
+│ LP SRAM             │           60 │     0.18 │          32708 │         32768 │
+│    .force_slow      │           36 │     0.11 │                │               │
+│    .rtc_reserved    │           24 │     0.07 │                │               │
+└─────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
+Total image size: 6177826 bytes (.bin may be padded larger)
+Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size.
+Executing action: size
+Running ninja in directory C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build
+Executing "ninja all"...
+Running ninja in directory C:\KORVO\M07_01\esp-bsp\examples\display_camera_video\build
+Executing "ninja size"...
+MFN10 OK: compile only
