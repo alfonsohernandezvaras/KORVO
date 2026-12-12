@@ -10,6 +10,7 @@
 #include "dl_module_creator.hpp"
 #include "fbs_model.hpp"
 
+extern "C" void korvo_mfn_trace(void *, int, const char *, dl::TensorBase *) __attribute__((weak));
 static const char *TAG = "dl::Model";
 
 // A zero-element initializer is an optional input the exporter still emitted.
@@ -576,6 +577,12 @@ void Model::run(runtime_mode_t mode)
         dl::module::Module *module = m_execution_plan[i];
         if (module) {
             module->forward(m_model_context, mode);
+            if (korvo_mfn_trace) {
+                for (int idx : module->m_outputs_index) {
+                    if (idx >= 0 && static_cast<size_t>(idx) < m_model_context->m_variables.size())
+                        korvo_mfn_trace(this, i, module->name, m_model_context->m_variables[idx]);
+                }
+            }
         } else {
             break;
         }

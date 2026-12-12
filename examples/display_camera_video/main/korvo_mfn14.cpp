@@ -10,6 +10,24 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 extern const uint8_t packed_model[] asm("_binary_human_face_feat_espdl_start");
+static TaskHandle_t trace_owner = nullptr;
+static void *trace_model = nullptr;
+static unsigned trace_count = 0;
+static void trace_tensor(const char *name, int index, dl::TensorBase *t) {
+    if (!t || !t->data || t->dtype != dl::DATA_TYPE_INT8 || t->get_size() <= 0) {
+        ESP_LOGW("MFNTRACE", "SKIP index=%d node=%s",index,name?name:"?"); return;
+    }
+    const auto *v=static_cast<const int8_t *>(t->data);
+    uint32_t hash=2166136261u; int lo=127,hi=-128;
+    for(int i=0;i<t->get_size();i++) { int a=v[i]; if(a<lo)lo=a; if(a>hi)hi=a; hash=(hash^(uint8_t)a)*16777619u; }
+    const auto &s=t->get_shape();
+    ESP_LOGI("MFNTRACE", "index=%d node=%s rank=%u shape=%d,%d,%d,%d size=%d exp=%d min=%d max=%d hash=%08lx",index,name?name:"?",(unsigned)s.size(),s.size()>0?s[0]:0,s.size()>1?s[1]:0,s.size()>2?s[2]:0,s.size()>3?s[3]:0,t->get_size(),t->exponent,lo,hi,(unsigned long)hash);
+}
+extern "C" void korvo_mfn_trace(void *model, int index, const char *name, dl::TensorBase *t) {
+    if (xTaskGetCurrentTaskHandle()!=trace_owner || model!=trace_model) return;
+    trace_tensor(name,index,t); ++trace_count;
+}
+
 static void snapshot(const char *phase) {
     ESP_LOGI("MFN16", "%s internal=%u largest=%u psram=%u", phase,
         (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
@@ -95,8 +113,28 @@ static void probe(void *) {
                     float q = std::round(std::ldexp(v,-in->exponent));
                     p[(y*112+x)*3+c] = (int8_t)(q < -128 ? -128 : q > 127 ? 127 : q);
                 }
+                if(i==0) {
+                    trace_tensor("INPUT", -1, in);
+                    trace_owner = xTaskGetCurrentTaskHandle();
+                    trace_model = &model;
+                    trace_count = 0;
+                }
                 start=esp_timer_get_time();
                 model.run();
+                if(i==0) {
+                    trace_model = nullptr;
+                    trace_owner = nullptr;
+                    trace_tensor("OUTPUT", -1, out);
+                    ESP_LOGI("MFNTRACE", "END tensors=%u synthetic_only=1", trace_count);
+                    if(out->data && out->dtype==dl::DATA_TYPE_INT8 && out->get_size()==512) {
+                        const auto *v=static_cast<const uint8_t *>(out->data);
+                        for(int k=0;k<512;k+=32) {
+                            char hex[65]; const char *digits="0123456789abcdef";
+                            for(int j=0;j<32;j++) { hex[2*j]=digits[v[k+j]>>4]; hex[2*j+1]=digits[v[k+j]&15]; }
+                            hex[64]=0; ESP_LOGI("MFNTRACE", "VECTOR offset=%d hex=%s", k, hex);
+                        }
+                    }
+                }
                 long long ms=(esp_timer_get_time()-start)/1000;
                 // Compare raw INT8 output only; no identity data.
                 if (!out->data || out->get_size()!=512 || out->dtype!=dl::DATA_TYPE_INT8) {
