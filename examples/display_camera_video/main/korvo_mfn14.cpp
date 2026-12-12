@@ -1,5 +1,8 @@
 #include "human_face_recognition.hpp"
 #include "dl_model_base.hpp"
+#include "fbs_model.hpp"
+#include <vector>
+#include <string>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -10,6 +13,8 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 extern const uint8_t packed_model[] asm("_binary_human_face_feat_espdl_start");
+extern const uint8_t packed_model_end[] asm("_binary_human_face_feat_espdl_end");
+static const std::vector<std::string> *trace_names = nullptr;
 static TaskHandle_t trace_owner = nullptr;
 static void *trace_model = nullptr;
 static unsigned trace_count = 0;
@@ -21,10 +26,12 @@ static void trace_tensor(const char *name, int index, dl::TensorBase *t) {
     uint32_t hash=2166136261u; int lo=127,hi=-128;
     for(int i=0;i<t->get_size();i++) { int a=v[i]; if(a<lo)lo=a; if(a>hi)hi=a; hash=(hash^(uint8_t)a)*16777619u; }
     const auto &s=t->get_shape();
-    ESP_LOGI("MFNTRACE", "index=%d node=%s rank=%u shape=%d,%d,%d,%d size=%d exp=%d min=%d max=%d hash=%08lx",index,name?name:"?",(unsigned)s.size(),s.size()>0?s[0]:0,s.size()>1?s[1]:0,s.size()>2?s[2]:0,s.size()>3?s[3]:0,t->get_size(),t->exponent,lo,hi,(unsigned long)hash);
+    ESP_LOGI("MFNTRACE", "index=%d node=%s rank=%u shape=%d,%d,%d,%d size=%d exp=%d min=%d max=%d hash=%08lx",index,name?name:"?",(unsigned)s.size(),s.size()>0?s[0]:0,s.size()>1?s[1]:0,s.size()>2?s[2]:0,s.size()>3?s[3]:0,t->get_size(),t->get_exponent(),lo,hi,(unsigned long)hash);
 }
 extern "C" void korvo_mfn_trace(void *model, int index, const char *name, dl::TensorBase *t) {
     if (xTaskGetCurrentTaskHandle()!=trace_owner || model!=trace_model) return;
+    if (trace_names && index >= 0 && static_cast<size_t>(index) < trace_names->size())
+        name = (*trace_names)[index].c_str();
     trace_tensor(name,index,t); ++trace_count;
 }
 
@@ -97,7 +104,18 @@ static void probe(void *) {
     int64_t start = esp_timer_get_time();
     {
         dl::Model model((const char *)packed_model, "human_face_feat_mfn_s8_v1.espdl", fbs::MODEL_LOCATION_IN_FLASH_RODATA);
+        // TRACE01_FIX01: recover the same topological order used by Model::build.
+        std::vector<std::string> names;
+        if (auto *fbs = model.get_fbs_model()) {
+            fbs->load_map();
+            names = fbs->topological_sort();
+            fbs->clear_map();
+        }
         model.minimize();
+        const size_t packed_size = reinterpret_cast<uintptr_t>(packed_model_end) - reinterpret_cast<uintptr_t>(packed_model);
+        uint32_t packed_hash = 2166136261u;
+        for (size_t k=0; k<packed_size; ++k) packed_hash=(packed_hash^packed_model[k])*16777619u;
+        ESP_LOGI("MFNTRACE", "FIX01 target=esp32s31 model_dir=p4 packed_bytes=%u packed_fnv1a=%08lx names=%u", (unsigned)packed_size, (unsigned long)packed_hash, (unsigned)names.size());
         snapshot("loaded");
         auto inputs = model.get_inputs();
         auto outputs = model.get_outputs();
@@ -118,12 +136,15 @@ static void probe(void *) {
                     trace_owner = xTaskGetCurrentTaskHandle();
                     trace_model = &model;
                     trace_count = 0;
+                    trace_names = &names;
                 }
                 start=esp_timer_get_time();
                 model.run();
                 if(i==0) {
                     trace_model = nullptr;
                     trace_owner = nullptr;
+                    trace_names = nullptr;
+                    std::vector<std::string>().swap(names);
                     trace_tensor("OUTPUT", -1, out);
                     ESP_LOGI("MFNTRACE", "END tensors=%u synthetic_only=1", trace_count);
                     if(out->data && out->dtype==dl::DATA_TYPE_INT8 && out->get_size()==512) {

@@ -1244,6 +1244,8 @@ void korvo_hmi_update_storage(bool sd_ok,
                               uint64_t used_bytes,
                               uint64_t free_bytes)
 {
+    /* HMI_STABILITY_FIX01: serialize all SD LVGL operations. */
+    if (!bsp_display_lock(0)) return;
     if(s_v21_23_sd_keys && s_v21_23_sd_vals){
         char v[128];
         double u=(double)used_bytes/(1024.0*1024.0*1024.0);
@@ -1254,7 +1256,10 @@ void korvo_hmi_update_storage(bool sd_ok,
                  structure_ok?"OK":"FALLO",u,fr);
         lv_label_set_text(s_v21_23_sd_vals,v);
     }
-    if (!s_v17_sd_btn && !s_storage_card_label) return;
+    if (!s_v17_sd_btn && !s_storage_card_label && !s_v17_sd) {
+        bsp_display_unlock();
+        return;
+    }
 
     const char *sd_txt = sd_ok ? "OK" : "ERR";
     const char *fs_txt = fs_ok ? "OK" : "ERR";
@@ -1274,7 +1279,6 @@ void korvo_hmi_update_storage(bool sd_ok,
              "LIBRE      : %llu MB",
              sd_txt, fs_txt, dir_txt, used_mb, free_mb);
 
-    bsp_display_lock(0);
 
     if (s_v17_sd_btn) {
         lv_obj_set_style_bg_color(s_v17_sd_btn,
@@ -1298,13 +1302,13 @@ void korvo_hmi_update_storage(bool sd_ok,
     if (s_bt_panel_visible && s_bt_panel)
         lv_obj_move_foreground(s_bt_panel);
 
-    bsp_display_unlock();
-
     /* Blue only when the complete SD condition is healthy. */
     if(s_v17_sd){
         v17_color(s_v17_sd,(sd_ok&&fs_ok&&structure_ok)?0x003A66:
                             (sd_ok?0x8A4B08:0x202830));
-    }}
+    }
+    bsp_display_unlock();
+}
 
 
 void korvo_hmi_update_bluetooth(const korvo_bluetooth_status_t *bt)
