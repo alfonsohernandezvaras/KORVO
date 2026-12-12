@@ -3036,6 +3036,7 @@ static esp_err_t reboot_p(httpd_req_t *r)
 
 
 #include "face_sync.inc"
+#include "mfn05_receiver.inc"
 #include "esp_heap_caps.h"
 #include "ia13_lab.inc"
 #include "isp02_color.inc"
@@ -3107,6 +3108,7 @@ esp_err_t korvo_web_start(void)
         { .uri="/api/ia13/lab", .method=HTTP_GET, .handler=lab_data },
         { .uri="/api/faces/list", .method=HTTP_GET, .handler=fs_list },
         { .uri="/api/faces/put", .method=HTTP_POST, .handler=fs_put },
+        { .uri="/api/maquetas/put", .method=HTTP_POST, .handler=m5_put },
         { .uri="/api/faces/delete", .method=HTTP_POST, .handler=fs_delete },
         { .uri="/camera19", .method=HTTP_GET, .handler=camera19_g },
         { .uri="/camera19", .method=HTTP_POST, .handler=camera19_p },
