@@ -1,4 +1,5 @@
-/* MFN17: diagnostic only; no inference, identity comparison or access. */
+/* MFN17/MFN18: diagnostic only; no identity comparison or access. */
+extern bool korvo_mfn18_submit(uint8_t *rgb, unsigned index);
 static void mfn17_rgb(const uint8_t *src, unsigned side, unsigned x, unsigned y, uint8_t rgb[3])
 {
     size_t i = ((size_t)(side-1-y)*side+(side-1-x))*2;
@@ -31,5 +32,8 @@ static void mfn17_inspect(const uint8_t *src, unsigned index)
         for(unsigned c=0;c<3;c++) sum[c]+=p[c];
     }
     ESP_LOGI("MFN17", "CAPTURE %u SELFTEST OK RGB565BE ROT180 RGB888 112x112x3 bytes=37632 mean_rgb=%u,%u,%u us=%lld DIAGNOSTIC_ONLY",index,sum[0]/12544,sum[1]/12544,sum[2]/12544,(long long)(esp_timer_get_time()-start));
-    heap_caps_free(rgb);
+    if (!korvo_mfn18_submit(rgb,index)) {
+        ESP_LOGW("MFN18","capture %u not queued",index);
+        heap_caps_free(rgb);
+    }
 }

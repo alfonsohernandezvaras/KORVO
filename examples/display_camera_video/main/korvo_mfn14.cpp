@@ -8,6 +8,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/queue.h"
 extern const uint8_t packed_model[] asm("_binary_human_face_feat_espdl_start");
 static void snapshot(const char *phase) {
     ESP_LOGI("MFN16", "%s internal=%u largest=%u psram=%u", phase,
@@ -15,6 +16,63 @@ static void snapshot(const char *phase) {
         (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
         (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 }
+
+// MFN18: ownership of RGB888 transfers only on successful queue send.
+struct Mfn18Job { uint8_t *rgb; unsigned index; };
+static QueueHandle_t mfn18_queue = nullptr;
+extern "C" bool korvo_mfn18_submit(uint8_t *rgb, unsigned index) {
+    if (!mfn18_queue || !rgb || index<1 || index>5) return false;
+    Mfn18Job j{rgb,index};
+    return xQueueSend(mfn18_queue,&j,0)==pdTRUE;
+}
+static void mfn18_real() {
+    Mfn18Job batch[5]{}; unsigned count=0;
+    for (;;) {
+        Mfn18Job j{};
+        if (xQueueReceive(mfn18_queue,&j,count?pdMS_TO_TICKS(15000):portMAX_DELAY)!=pdTRUE) {
+            for(unsigned k=0;k<count;k++) heap_caps_free(batch[k].rgb);
+            count=0; ESP_LOGW("MFN18","incomplete batch discarded"); continue;
+        }
+        if (j.index!=count+1) {
+            for(unsigned k=0;k<count;k++) heap_caps_free(batch[k].rgb);
+            count=0;
+            if(j.index!=1) { heap_caps_free(j.rgb); continue; }
+        }
+        batch[count++]=j;
+        if(count!=5) continue;
+        snapshot("MFN18 before"); unsigned ok=0; long long total=0;
+        {
+            dl::Model model((const char *)packed_model, "human_face_feat_mfn_s8_v1.espdl", fbs::MODEL_LOCATION_IN_FLASH_RODATA);
+            model.minimize();
+            auto inputs=model.get_inputs(); auto outputs=model.get_outputs();
+            if(inputs.size()==1 && outputs.size()==1) {
+                auto *in=inputs.begin()->second; auto *out=outputs.begin()->second;
+                if(in && out && in->data && out->data && in->get_size()==112*112*3 && in->dtype==dl::DATA_TYPE_INT8 && out->get_size()==512 && out->dtype==dl::DATA_TYPE_INT8) {
+                    for(unsigned k=0;k<5;k++) {
+                        auto *p=static_cast<int8_t *>(in->data);
+                        for(unsigned i=0;i<112u*112u*3u;i++) {
+                            float v=(batch[k].rgb[i]-127.5f)/127.5f;
+                            float q=std::round(std::ldexp(v,-in->exponent));
+                            p[i]=(int8_t)(q < -128 ? -128 : q > 127 ? 127 : q);
+                        }
+                        int64_t t=esp_timer_get_time(); model.run();
+                        long long ms=(esp_timer_get_time()-t)/1000;
+                        if(!out->data) break;
+                        auto *v=static_cast<const int8_t *>(out->data);
+                        uint32_t hash=2166136261u; int lo=127,hi=-128; unsigned nz=0;
+                        for(unsigned i=0;i<512;i++) { int a=v[i]; if(a<lo)lo=a; if(a>hi)hi=a; nz+=(a!=0); hash=(hash^(uint8_t)a)*16777619u; }
+                        ESP_LOGI("MFN18","REAL %u/5 ms=%lld dims=512 hash=%08lx min=%d max=%d nonzero=%u DIAGNOSTIC_ONLY",k+1,ms,(unsigned long)hash,lo,hi,nz);
+                        ok++; total+=ms; vTaskDelay(pdMS_TO_TICKS(250));
+                    }
+                } else ESP_LOGE("MFN18","unexpected tensor layout");
+            } else ESP_LOGE("MFN18","unexpected tensor count");
+        }
+        for(unsigned k=0;k<5;k++) heap_caps_free(batch[k].rgb);
+        count=0; snapshot("MFN18 released");
+        ESP_LOGI("MFN18","SUMMARY real=%u/5 total_ms=%lld SIN ACCESO",ok,total);
+    }
+}
+
 static void probe(void *) {
     vTaskDelay(pdMS_TO_TICKS(60000));
     snapshot("before");
@@ -63,9 +121,15 @@ static void probe(void *) {
     }
     snapshot("released");
     ESP_LOGI("MFN16", "TEST END - synthetic only");
+    mfn18_real();
     vTaskDelete(nullptr);
 }
 extern "C" void korvo_mfn14_start(void) {
-    if (xTaskCreate(probe, "mfn16", 8192, nullptr, 1, nullptr) != pdPASS)
+    if (mfn18_queue) return;
+    mfn18_queue=xQueueCreate(5,sizeof(Mfn18Job));
+    if (!mfn18_queue) { ESP_LOGE("MFN18","queue allocation failed"); return; }
+    if (xTaskCreate(probe, "mfn16", 8192, nullptr, 1, nullptr) != pdPASS) {
+        vQueueDelete(mfn18_queue); mfn18_queue=nullptr;
         ESP_LOGE("MFN16", "task allocation failed");
+    }
 }
