@@ -3039,6 +3039,7 @@ static esp_err_t reboot_p(httpd_req_t *r)
 #include "mfn05_receiver.inc"
 #include "esp_heap_caps.h"
 #include "mfn05_verify.inc"
+#include "mfn19_diag.inc"
 #include "ia13_lab.inc"
 #include "isp02_color.inc"
 
@@ -3064,7 +3065,7 @@ esp_err_t korvo_web_start(void)
 
 
 
-    c.max_uri_handlers = 54;
+    c.max_uri_handlers = 55;
 
     c.lru_purge_enable = true;
 
@@ -3112,6 +3113,7 @@ esp_err_t korvo_web_start(void)
         { .uri="/api/maquetas/put", .method=HTTP_POST, .handler=m5_put },
         { .uri="/api/maquetas/list", .method=HTTP_GET, .handler=m5d_list },
         { .uri="/api/maquetas/verify", .method=HTTP_GET, .handler=m5d_verify },
+        { .uri="/api/mfn19/diagnostic", .method=HTTP_GET, .handler=mfn19_diag },
         { .uri="/api/faces/delete", .method=HTTP_POST, .handler=fs_delete },
         { .uri="/camera19", .method=HTTP_GET, .handler=camera19_g },
         { .uri="/camera19", .method=HTTP_POST, .handler=camera19_p },
