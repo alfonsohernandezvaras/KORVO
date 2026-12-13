@@ -3041,6 +3041,7 @@ static esp_err_t reboot_p(httpd_req_t *r)
 #include "mfn05_verify.inc"
 #include "mfn19_diag.inc"
 #include "mfn21_diag.inc"
+#include "mfn21b_diag.inc"
 #include "ia13_lab.inc"
 #include "isp02_color.inc"
 
@@ -3116,6 +3117,7 @@ esp_err_t korvo_web_start(void)
         { .uri="/api/maquetas/verify", .method=HTTP_GET, .handler=m5d_verify },
         { .uri="/api/mfn19/diagnostic", .method=HTTP_GET, .handler=mfn19_diag },
         { .uri="/api/mfn21/diagnostic", .method=HTTP_GET, .handler=mfn21_diag },
+        { .uri="/api/mfn21b/diagnostic", .method=HTTP_GET, .handler=mfn21b_diag },
         { .uri="/api/faces/delete", .method=HTTP_POST, .handler=fs_delete },
         { .uri="/camera19", .method=HTTP_GET, .handler=camera19_g },
         { .uri="/camera19", .method=HTTP_POST, .handler=camera19_p },
